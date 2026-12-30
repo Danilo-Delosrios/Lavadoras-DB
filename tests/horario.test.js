@@ -22,9 +22,10 @@ test('festivos movidos, de Pascua y el 9 de julio', () => {
   assert.equal(esFestivo(f(1, 12)), false);
 });
 
-test('2027 tiene 19 festivos; 2025 tenía 18', () => {
+// En 2025, San Pedro y Sagrado Corazón cayeron el mismo lunes (30 de junio)
+test('2027 tiene 19 fechas festivas; 2025 tuvo 17', () => {
   assert.equal(contar(2027), 19);
-  assert.equal(contar(2025), 18);
+  assert.equal(contar(2025), 17);
 });
 
 test('lunes a viernes de 7:00 a 3:00 p. m.', () => {
