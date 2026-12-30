@@ -1,1 +1,1 @@
-{ "name": "lavadoras-db", "private": true, "type": "module", "scripts": { "test": "node --test" } }
+{"name":"lavadoras-db","private":true,"type":"module","scripts":{"test":"node --test"},"devDependencies":{"fake-indexeddb":"^6.0.0"}}
