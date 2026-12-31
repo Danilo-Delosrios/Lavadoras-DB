@@ -1,11 +1,14 @@
 import { abrirDB } from './datos/db.js';
 import { dia } from './pantallas/dia.js';
 import { oracion } from './pantallas/oracion.js';
+import { clientes, cliente } from './pantallas/clientes.js';
+import { ajustes } from './pantallas/ajustes.js';
 import { inicio } from './pantallas/inicio.js';
 import { nuevo } from './pantallas/nuevo.js';
 import { panel, cobro, editar } from './pantallas/panel.js';
 
-const PANTALLAS = { inicio, nuevo, panel, cobro, editar, dia, oracion };
+const PANTALLAS = { inicio, nuevo, panel, cobro, editar, dia, oracion, clientes, cliente, ajustes };
+const PESTANAS = ['inicio', 'dia', 'clientes', 'ajustes'];
 let actual = 'inicio';
 let turno = 0;
 let ultimos;
@@ -16,8 +19,9 @@ async function navegar(pantalla, params) {
   const vista = await PANTALLAS[pantalla](navegar, params);
   if (mio !== turno) return;
   actual = pantalla;
-  const pestana = pantalla === 'dia' || params?.volver === 'dia' || (params?.alquilerId) ? 'ir-dia' : 'ir-inicio';
-  for (const id of ['ir-inicio', 'ir-dia']) $(id).classList.toggle('activa', id === pestana);
+  const pestana = pantalla === 'ajustes' ? 'ajustes' : pantalla.startsWith('cliente') ? 'clientes'
+    : pantalla === 'dia' || params?.volver === 'dia' || params?.alquilerId ? 'dia' : 'inicio';
+  for (const p of PESTANAS) $(`ir-${p}`).classList.toggle('activa', p === pestana);
   ultimos = params;
   $('titulo').textContent = vista.titulo;
   $('subtitulo').textContent = vista.subtitulo;
@@ -26,8 +30,7 @@ async function navegar(pantalla, params) {
 
 abrirDB().then(() => {
   navigator.storage?.persist?.();
-  $('ir-inicio').onclick = () => navegar('inicio');
-  $('ir-dia').onclick = () => navegar('dia');
+  for (const p of PESTANAS) $(`ir-${p}`).onclick = () => navegar(p);
   navegar('inicio');
   const refrescar = () => {
     if (['inicio', 'panel'].includes(actual) && !document.querySelector('.confirmar:not([hidden])')) navegar(actual, ultimos);

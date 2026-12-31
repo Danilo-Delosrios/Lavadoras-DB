@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { abrirDB, cerrarDB, obtener, iniciarAlquiler, modificarAlquiler, detener, cobrar, editarAlquiler } from '../src/datos/db.js';
+import { abrirDB, cerrarDB, guardar, obtener, iniciarAlquiler, modificarAlquiler, detener, cobrar, editarAlquiler } from '../src/datos/db.js';
 import { pausar } from '../src/logica/alquiler.js';
 
 const min = (n) => n * 60000;
@@ -49,4 +49,12 @@ test('editar un alquiler cobrado recalcula el valor y no cambia el día del cobr
   assert.equal(a.valor, 10000);
   assert.equal(a.clienteId, 'c2');
   assert.equal(a.cobradoEn, min(145));
+});
+
+test('corregir un cobro viejo usa el precio de ese día', async () => {
+  const { id } = await crear();
+  await cobrar(id, 'efectivo', min(145));
+  await guardar('config', { ...(await obtener('config', 'config')), valorHora: 5000 });
+  const a = await editarAlquiler(id, { clienteId: 'c1', inicio: 0, fin: min(155) });
+  assert.equal(a.valor, 10000);
 });

@@ -109,7 +109,8 @@ export const detener = (id, ahora) =>
 export const cobrar = (id, formaPago, ahora) => modificarAlquiler(id, (a, config) => {
   if (a.cobradoEn) return a;
   const cerrado = { ...reanudar(a, a.fin ?? ahora), fin: a.fin ?? ahora };
-  return { ...cerrado, formaPago, cobradoEn: ahora, valor: calcularCobro(tiempoCobrable(cerrado, ahora, config), config) };
+  const { valorHora, minimoHoras, cortesiaMin } = config;
+  return { ...cerrado, tarifa: { valorHora, minimoHoras, cortesiaMin }, formaPago, cobradoEn: ahora, valor: calcularCobro(tiempoCobrable(cerrado, ahora, config), config) };
 });
 
 export const editarAlquiler = (id, { clienteId, inicio, fin }) => modificarAlquiler(id, (a, config) => {
@@ -121,7 +122,8 @@ export const editarAlquiler = (id, { clienteId, inicio, fin }) => modificarAlqui
     .map((p) => ({ desde: Math.max(p.desde, inicio), hasta: p.hasta === null ? (fin ?? null) : Math.min(p.hasta, tope) }))
     .filter((p) => p.hasta === null ? p.desde < tope : p.hasta > p.desde);
   const editado = { ...a, clienteId, inicio, fin, pausas };
-  if (a.cobradoEn) editado.valor = calcularCobro(tiempoCobrable(editado, fin, config), config);
+  const tarifa = a.tarifa ?? config;
+  if (a.cobradoEn) editado.valor = calcularCobro(tiempoCobrable(editado, fin, tarifa), tarifa);
   return editado;
 });
 

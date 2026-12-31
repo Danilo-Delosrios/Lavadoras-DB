@@ -2,8 +2,7 @@ import { listar, obtener, guardar, iniciarAlquiler } from '../datos/db.js';
 import { puedeIniciar } from '../logica/horario.js';
 import { estadoLavadora } from '../logica/alquiler.js';
 import { h } from './comun.js';
-
-const limpio = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+import { buscarClientes } from '../logica/clientes.js';
 
 export async function nuevo(navegar, { lavadoraId } = {}) {
   const [lavadoras, alquileres, clientes, config] = await Promise.all(
@@ -24,9 +23,7 @@ export async function nuevo(navegar, { lavadoraId } = {}) {
   const lista = h('div', { className: 'lista' });
   const formulario = h('details', {}, h('summary', {}, '+ Cliente nuevo'), nombreEl, direccionEl, celularEl);
   const pintar = () => {
-    const q = limpio(buscar.value.trim());
-    lista.replaceChildren(...clientes
-      .filter((c) => c.id === cliente || !q || limpio(`${c.nombre} ${c.celular}`).includes(q))
+    lista.replaceChildren(...buscarClientes(clientes, buscar.value)
       .slice(0, 4)
       .map((c) => h('button', {
         className: c.id === cliente ? 'opcion elegida' : 'opcion',
