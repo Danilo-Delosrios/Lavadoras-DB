@@ -4,10 +4,10 @@ import { h } from './comun.js';
 
 export async function oracion(navegar, { fecha = diaDe(Date.now()), volver = 'inicio' } = {}) {
   const actual = await obtener('oraciones', fecha);
-  const texto = h('textarea', { value: actual?.texto ?? '', placeholder: 'Escribe aquí la oración…', ariaLabel: 'Oración' });
+  const texto = h('textarea', { className: 'oracion', value: actual?.texto ?? '', placeholder: 'Escribe aquí la oración…', ariaLabel: 'Oración' });
   const salir = () => navegar(volver, volver === 'dia' ? { fecha } : undefined);
   return { titulo: 'Oración', subtitulo: fecha.split('-').reverse().join('/'), contenido: [
-    texto,
+    h('div', { className: 'pergamino' }, texto, h('p', { className: 'amen' }, 'Amén.')),
     h('button', { className: 'boton oscuro', onclick: async () => { await guardar('oraciones', { fecha, texto: texto.value.trim() }); salir(); } }, 'Guardar'),
     h('button', { className: 'boton', onclick: salir }, 'Cancelar')] };
 }

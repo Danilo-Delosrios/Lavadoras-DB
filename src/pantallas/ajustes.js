@@ -67,9 +67,15 @@ export async function ajustes(navegar) {
     }, 'oscuro'));
   archivo.onchange = () => { confirmar.hidden = !archivo.files.length; };
 
+  const limite = h('input', { type: 'checkbox', checked: config.restringirHorario !== false });
+  limite.onchange = async () => {
+    config.restringirHorario = limite.checked;
+    await guardar('config', config);
+    aviso.textContent = limite.checked ? 'Límite de horario activado.' : 'Límite desactivado: se puede alquilar a cualquier hora.';
+  };
   return { titulo: 'Ajustes', subtitulo: 'Todo en su lugar', contenido: [aviso,
     seccion('Lavadoras', tarjetas, agregar),
     seccion('Cobro', valorEl, minimoEl, cortesiaEl, boton('Guardar cobro', cobro, 'oscuro')),
-    seccion('Horario', horas.flatMap((x) => x.els), boton('Guardar horario', horario, 'oscuro')),
+    seccion('Horario', h('label', { className: 'interruptor' }, 'Alquilar solo en el horario', limite), horas.flatMap((x) => x.els), boton('Guardar horario', horario, 'oscuro')),
     seccion('Restaurar copia', archivo, confirmar)] };
 }

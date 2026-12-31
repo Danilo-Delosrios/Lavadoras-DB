@@ -41,3 +41,8 @@ test('sábado, domingo y festivo hasta las 12:30', () => {
     assert.equal(puedeIniciar(f(1, dia, 12, 30), config), false);
   }
 });
+
+test('con el límite desactivado se puede iniciar a cualquier hora', () => {
+  assert.equal(puedeIniciar(f(1, 12, 22, 0), { ...config, restringirHorario: false }), true);
+  assert.equal(puedeIniciar(f(1, 12, 22, 0), { ...config, restringirHorario: true }), false);
+});

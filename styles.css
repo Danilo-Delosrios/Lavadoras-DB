@@ -20,7 +20,7 @@ button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .lavadora { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 0 8px; background: none; border: 0; border-bottom: 4px solid var(--oscuro); }
-.dibujo { position: relative; width: 112px; height: 112px; border-radius: 16px; }
+.dibujo { display: block; flex: none; position: relative; width: 112px; height: 112px; border-radius: 16px; }
 .dibujo img { width: 100%; height: 100%; }
 .libre .dibujo { background: var(--lima); padding: 7px; }
 .pausa .dibujo, .por-cobrar .dibujo { background: var(--pausa); padding: 7px; }
@@ -46,7 +46,7 @@ p { margin: 0; }
 footer { border-top: 3px solid var(--oscuro); border-radius: 28px 28px 0 0; padding: 12px 10px calc(12px + env(safe-area-inset-bottom)); }
 nav { display: flex; gap: 4px; padding: 6px; background: var(--oscuro); border-radius: 30px; }
 nav button { flex: 1; min-height: 46px; border: 0; border-radius: 24px; background: none; color: var(--blanco); font-weight: 700; }
-nav button.activa { background: var(--lima); color: var(--oscuro); }
+nav button.activa { color: var(--oscuro); }
 nav button:disabled { opacity: .5; }
 .fila { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--agua); }
 .centro { display: flex; flex-direction: column; align-items: center; }
@@ -59,3 +59,18 @@ details > .lista { padding-top: 12px; }
 fieldset { display: flex; flex-direction: column; gap: 8px; border: 0; border-bottom: 3px solid var(--agua); padding: 0 0 12px; margin: 0; }
 legend { font-weight: 700; }
 input[type=file] { padding: 12px; }
+nav { position: relative; }
+nav::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 24px) / 4); border-radius: 24px; background: var(--lima); transform: translateX(calc(var(--i, 0) * (100% + 4px))); transition: transform .3s ease; }
+nav button { position: relative; transition: color .3s; }
+.entra { animation: entrar .25s ease-out; }
+@keyframes entrar { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .entra { animation: none; } nav::before { transition: none; } }
+.estado:not(:empty) { position: sticky; top: 8px; z-index: 5; padding: 12px 16px; background: var(--lima); color: var(--oscuro); border: 2.5px solid var(--oscuro); border-radius: 18px; }
+.interruptor { flex-direction: row; justify-content: space-between; align-items: center; min-height: 48px; }
+.interruptor input { appearance: none; width: 58px; height: 32px; min-height: 0; flex: none; padding: 0; border-radius: 20px; background: radial-gradient(circle at 15px 50%, var(--oscuro) 10px, #fff 11px); cursor: pointer; }
+.interruptor input:checked { background: radial-gradient(circle at 39px 50%, var(--oscuro) 10px, var(--lima) 11px); }
+@font-face { font-family: Oracion; font-style: italic; src: url(assets/oracion.woff2); }
+.oracion { font: italic 22px/1.7 Oracion, Georgia, serif; color: #3B2A14; }
+.pergamino { background: #FBF1D9; border: 3px double #8A6A35; border-radius: 14px; padding: 14px; }
+textarea.oracion { width: 100%; min-height: 340px; padding: 0; border: 0; background: transparent; resize: vertical; }
+.amen { margin-top: 8px; text-align: right; font: italic 22px Oracion, Georgia, serif; color: #8A6A35; }

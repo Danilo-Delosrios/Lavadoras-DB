@@ -18,14 +18,21 @@ async function navegar(pantalla, params) {
   const mio = ++turno;
   const vista = await PANTALLAS[pantalla](navegar, params);
   if (mio !== turno) return;
+  const cambio = actual !== pantalla;
   actual = pantalla;
   const pestana = pantalla === 'ajustes' ? 'ajustes' : pantalla.startsWith('cliente') ? 'clientes'
     : pantalla === 'dia' || params?.volver === 'dia' || params?.alquilerId ? 'dia' : 'inicio';
   for (const p of PESTANAS) $(`ir-${p}`).classList.toggle('activa', p === pestana);
+  document.querySelector('nav').style.setProperty('--i', PESTANAS.indexOf(pestana));
   ultimos = params;
   $('titulo').textContent = vista.titulo;
   $('subtitulo').textContent = vista.subtitulo;
   $('pantalla').replaceChildren(...vista.contenido);
+  if (cambio) {
+    $('pantalla').classList.remove('entra');
+    void $('pantalla').offsetWidth; // reinicia la animación
+    $('pantalla').classList.add('entra');
+  }
 }
 
 abrirDB().then(() => {
@@ -33,7 +40,8 @@ abrirDB().then(() => {
   for (const p of PESTANAS) $(`ir-${p}`).onclick = () => navegar(p);
   navegar('inicio');
   const refrescar = () => {
-    if (['inicio', 'panel'].includes(actual) && !document.querySelector('.confirmar:not([hidden])')) navegar(actual, ultimos);
+    if (['inicio', 'panel'].includes(actual) && !document.querySelector('.confirmar:not([hidden])')
+      && ![...document.querySelectorAll('#pantalla input')].some((i) => i === document.activeElement || i.value !== i.defaultValue)) navegar(actual, ultimos);
   };
   setInterval(refrescar, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refrescar(); });

@@ -28,7 +28,7 @@ export async function dia(navegar, { fecha = diaDe(Date.now()) } = {}) {
       className: 'opcion', onclick: () => navegar('editar', { alquilerId: a.id }),
     }, h('b', {}, `${clientes.find((c) => c.id === a.clienteId)?.nombre ?? 'Cliente'} · ${pesos(a.valor)}`),
     h('span', {}, `${a.formaPago} · toca para corregir`)))),
-    h('b', {}, 'Oración'), h('p', { className: 'texto' }, escrita?.texto || 'Sin oración este día.'),
+    h('b', {}, 'Oración'), h('p', { className: 'texto oracion pergamino' }, escrita?.texto || 'Sin oración este día.'),
     boton('✎ Escribir oración', () => navegar('oracion', { fecha, volver: 'dia' })),
     fecha === hoy && boton('✓ Cerrar el día', cerrar, { className: 'boton oscuro' }), aviso] };
 }

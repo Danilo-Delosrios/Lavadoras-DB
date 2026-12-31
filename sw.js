@@ -1,5 +1,5 @@
 // Subir VERSION cada vez que se publique un cambio
-const VERSION = 'lavadoras-v1';
+const VERSION = 'lavadoras-v2';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const ARCHIVOS = [
   './assets/logo.png',
   './assets/texto-400.woff2',
   './assets/texto-700.woff2',
+  './assets/oracion.woff2',
   './assets/titulo.woff2',
   './src/app.js',
   './src/datos/copia.js',
@@ -32,12 +33,14 @@ const ARCHIVOS = [
 
 self.addEventListener('install', (e) => {
   // cache: 'reload' evita guardar una versión vieja que tenga el navegador
+  self.skipWaiting();
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(ARCHIVOS.map((a) => new Request(a, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(
-    ks.filter((k) => k.startsWith('lavadoras-') && k !== VERSION).map((k) => caches.delete(k)))));
+    ks.filter((k) => k.startsWith('lavadoras-') && k !== VERSION).map((k) => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (e) => {

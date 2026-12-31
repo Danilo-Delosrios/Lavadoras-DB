@@ -35,7 +35,8 @@ const minutos = (hhmm) => {
   return h * 60 + m;
 };
 
-export function puedeIniciar(fecha, { horarioSemana, horarioFinde }) {
+export function puedeIniciar(fecha, { horarioSemana, horarioFinde, restringirHorario }) {
+  if (restringirHorario === false) return true;
   const finde = fecha.getDay() === 0 || fecha.getDay() === 6 || esFestivo(fecha);
   const { desde, hasta } = finde ? horarioFinde : horarioSemana;
   const ahora = fecha.getHours() * 60 + fecha.getMinutes();

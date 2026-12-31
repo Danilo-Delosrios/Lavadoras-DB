@@ -1,4 +1,4 @@
-import { listar, obtener, modificarAlquiler, detener, cobrar, editarAlquiler } from '../datos/db.js';
+import { listar, obtener, guardar, modificarAlquiler, detener, cobrar, editarAlquiler } from '../datos/db.js';
 import { estadoLavadora, tiempoCobrable, pausar, reanudar, reiniciar } from '../logica/alquiler.js';
 import { calcularCobro } from '../logica/cobro.js';
 import { diaDe } from '../logica/resumen.js';
@@ -22,8 +22,15 @@ export async function panel(navegar, { lavadoraId }) {
   const { lavadora, config, cliente, cabeza, estado, ms, alquiler: a } = await cargar(lavadoraId);
   const titulo = `Lavadora ${lavadora.numero}`;
   if (!a) {
+    const marca = h('input', { value: lavadora.marca ?? '', autocomplete: 'off' });
+    const kilos = h('input', { type: 'number', min: '1', inputMode: 'decimal', value: lavadora.kilos ?? '' });
+    const aviso = h('p', { role: 'status' });
     return { titulo, subtitulo: 'Libre', contenido: [cabeza,
-      fila('Marca', lavadora.marca || 'Sin dato'), fila('Kilos', lavadora.kilos ?? 'Sin dato'),
+      h('label', {}, 'Marca', marca), h('label', {}, 'Kilos', kilos),
+      h('button', { className: 'boton', onclick: async () => {
+        await guardar('lavadoras', { ...lavadora, marca: marca.value.trim(), kilos: Number(kilos.value) || null });
+        aviso.textContent = 'Guardado.';
+      } }, 'Guardar datos'), aviso,
       boton('Alquilar', () => navegar('nuevo', { lavadoraId }), 'oscuro')] };
   }
   const cambiar = async (fn) => { await modificarAlquiler(a.id, (x) => fn(x, Date.now())); navegar('panel', { lavadoraId }); };
