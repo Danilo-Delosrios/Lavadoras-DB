@@ -19,3 +19,11 @@ export function reiniciar(a, ahora) {
   if (!enPausa(a)) return a;
   return { ...a, inicio: ahora, pausas: [{ desde: ahora, hasta: null }] };
 }
+
+export function estadoLavadora(lavadora, alquileres, ahora, config) {
+  const a = alquileres.find((x) => x.lavadoraId === lavadora.id && !x.cobradoEn);
+  if (!a) return { estado: 'libre', progreso: 0, ms: 0, alquiler: null };
+  const ms = tiempoCobrable(a, ahora, config);
+  const progreso = Math.min(100, Math.round((ms / (config.minimoHoras * 3600000)) * 100));
+  return { estado: enPausa(a) ? 'pausa' : 'en uso', progreso, ms, alquiler: a };
+}
