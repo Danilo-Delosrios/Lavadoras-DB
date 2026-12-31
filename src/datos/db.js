@@ -106,14 +106,14 @@ export function modificarAlquiler(id, cambiar) {
 export const detener = (id, ahora) =>
   modificarAlquiler(id, (a) => (a.cobradoEn || a.fin ? a : { ...a, fin: ahora }));
 
-export const cobrar = (id, formaPago, ahora) => modificarAlquiler(id, (a, config) => {
+export const cobrar = (id, formaPago, ahora, valor) => modificarAlquiler(id, (a, config) => {
   if (a.cobradoEn) return a;
   const cerrado = { ...reanudar(a, a.fin ?? ahora), fin: a.fin ?? ahora };
   const { valorHora, minimoHoras, cortesiaMin } = config;
-  return { ...cerrado, tarifa: { valorHora, minimoHoras, cortesiaMin }, formaPago, cobradoEn: ahora, valor: calcularCobro(tiempoCobrable(cerrado, ahora, config), config) };
+  return { ...cerrado, tarifa: { valorHora, minimoHoras, cortesiaMin }, formaPago, cobradoEn: ahora, valor: valor ?? calcularCobro(tiempoCobrable(cerrado, ahora, config), config) };
 });
 
-export const editarAlquiler = (id, { clienteId, inicio, fin }) => modificarAlquiler(id, (a, config) => {
+export const editarAlquiler = (id, { clienteId, inicio, fin, valor }) => modificarAlquiler(id, (a, config) => {
   if (fin !== null && fin <= inicio) throw new Error('La hora de fin debe ser posterior a la de inicio');
   if (a.cobradoEn && fin === null) throw new Error('Un alquiler cobrado necesita hora de fin');
   const tope = fin ?? Infinity;
@@ -123,7 +123,9 @@ export const editarAlquiler = (id, { clienteId, inicio, fin }) => modificarAlqui
     .filter((p) => p.hasta === null ? p.desde < tope : p.hasta > p.desde);
   const editado = { ...a, clienteId, inicio, fin, pausas };
   const tarifa = a.tarifa ?? config;
-  if (a.cobradoEn) editado.valor = calcularCobro(tiempoCobrable(editado, fin, tarifa), tarifa);
+  // si las horas no cambian, se respeta lo que se cobró (pudo ser redondeado)
+  if (a.cobradoEn && (inicio !== a.inicio || fin !== a.fin)) editado.valor = calcularCobro(tiempoCobrable(editado, fin, tarifa), tarifa);
+  if (a.cobradoEn && valor !== undefined) editado.valor = valor;
   return editado;
 });
 

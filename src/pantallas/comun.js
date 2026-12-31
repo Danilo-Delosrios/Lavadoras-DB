@@ -5,6 +5,11 @@ export function h(etiqueta, props = {}, ...hijos) {
 }
 export const duracion = (ms) => `${Math.floor(ms / 3600000)} h ${Math.floor(ms / 60000) % 60} min`;
 export const pesos = (n) => '$' + String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+export function vivo(etiqueta, props, texto) {
+  const el = h(etiqueta, props, texto());
+  const id = setInterval(() => { if (!el.isConnected) return clearInterval(id); el.textContent = texto(); }, 1000);
+  return el;
+}
 export const TEXTO = { libre: 'Libre', 'en uso': 'En uso', pausa: 'En pausa', 'por cobrar': 'Por cobrar' };
 export function dibujo(estado, progreso) {
   const el = h('span', { className: 'dibujo' }, h('img', { src: 'assets/icono-lavadora.png', alt: '' }),

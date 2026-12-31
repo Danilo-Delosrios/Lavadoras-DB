@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { abrirDB, cerrarDB, guardar, obtener, iniciarAlquiler, modificarAlquiler, detener, cobrar, editarAlquiler } from '../src/datos/db.js';
 import { pausar } from '../src/logica/alquiler.js';
+import { opcionesRedondeo } from '../src/logica/cobro.js';
 
 const min = (n) => n * 60000;
 let n = 0;
@@ -57,4 +58,19 @@ test('corregir un cobro viejo usa el precio de ese día', async () => {
   await guardar('config', { ...(await obtener('config', 'config')), valorHora: 5000 });
   const a = await editarAlquiler(id, { clienteId: 'c1', inicio: 0, fin: min(155) });
   assert.equal(a.valor, 10000);
+});
+
+test('se puede cobrar un valor redondeado y corregir solo el cliente lo conserva', async () => {
+  const { id } = await crear();
+  const a = await cobrar(id, 'efectivo', min(145), 8000);
+  assert.equal(a.valor, 8000);
+  assert.equal((await editarAlquiler(id, { clienteId: 'c2', inicio: 0, fin: min(145) })).valor, 8000);
+  assert.equal((await editarAlquiler(id, { clienteId: 'c2', inicio: 0, fin: min(155) })).valor, 10000);
+  assert.equal((await editarAlquiler(id, { clienteId: 'c2', inicio: 0, fin: min(155), valor: 9000 })).valor, 9000);
+});
+
+test('las opciones de redondeo respetan el mínimo', () => {
+  const config = { valorHora: 4000, minimoHoras: 2 };
+  assert.deepEqual(opcionesRedondeo(min(140), config).map((o) => o.valor), [9300, 8000, 10000, 12000]);
+  assert.deepEqual(opcionesRedondeo(min(60), config).map((o) => o.valor), [8000]);
 });

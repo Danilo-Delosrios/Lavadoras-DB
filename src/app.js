@@ -1,13 +1,15 @@
+import { diaDe } from './logica/resumen.js';
 import { abrirDB } from './datos/db.js';
 import { dia } from './pantallas/dia.js';
 import { oracion } from './pantallas/oracion.js';
 import { clientes, cliente } from './pantallas/clientes.js';
 import { ajustes } from './pantallas/ajustes.js';
+import { historial } from './pantallas/historial.js';
 import { inicio } from './pantallas/inicio.js';
 import { nuevo } from './pantallas/nuevo.js';
 import { panel, cobro, editar } from './pantallas/panel.js';
 
-const PANTALLAS = { inicio, nuevo, panel, cobro, editar, dia, oracion, clientes, cliente, ajustes };
+const PANTALLAS = { inicio, nuevo, panel, cobro, editar, dia, oracion, clientes, cliente, ajustes, historial };
 const PESTANAS = ['inicio', 'dia', 'clientes', 'ajustes'];
 let actual = 'inicio';
 let turno = 0;
@@ -21,13 +23,21 @@ async function navegar(pantalla, params) {
   const cambio = actual !== pantalla;
   actual = pantalla;
   const pestana = pantalla === 'ajustes' ? 'ajustes' : pantalla.startsWith('cliente') ? 'clientes'
-    : pantalla === 'dia' || params?.volver === 'dia' || params?.alquilerId ? 'dia' : 'inicio';
+    : pantalla === 'dia' || pantalla === 'historial' || params?.volver === 'dia' || params?.alquilerId ? 'dia' : 'inicio';
   for (const p of PESTANAS) $(`ir-${p}`).classList.toggle('activa', p === pestana);
   document.querySelector('nav').style.setProperty('--i', PESTANAS.indexOf(pestana));
   ultimos = params;
+  const atras = {
+    panel: ['inicio'], oracion: [params?.volver ?? 'inicio', params?.volver === 'dia' ? { fecha: params.fecha } : undefined],
+    nuevo: params?.lavadoraId ? ['panel', params] : ['inicio'], cobro: ['panel', params],
+    editar: params?.alquilerId ? ['dia'] : ['panel', params], cliente: ['clientes'], historial: ['dia'],
+    dia: params?.fecha && params.fecha !== diaDe(Date.now()) ? ['historial'] : null,
+  }[pantalla];
+  $('volver').hidden = !atras;
+  if (atras) $('volver').onclick = () => navegar(...atras);
   $('titulo').textContent = vista.titulo;
   $('subtitulo').textContent = vista.subtitulo;
-  $('pantalla').replaceChildren(...vista.contenido);
+  $('pantalla').replaceChildren(...vista.contenido.filter(Boolean));
   if (cambio) {
     $('pantalla').classList.remove('entra');
     void $('pantalla').offsetWidth; // reinicia la animación

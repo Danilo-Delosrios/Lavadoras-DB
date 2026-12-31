@@ -1,6 +1,7 @@
 import { listar, obtener, guardar, iniciarAlquiler } from '../datos/db.js';
 import { puedeIniciar } from '../logica/horario.js';
 import { estadoLavadora } from '../logica/alquiler.js';
+import { nombreDe } from '../logica/formato.js';
 import { h } from './comun.js';
 import { buscarClientes } from '../logica/clientes.js';
 
@@ -35,7 +36,7 @@ export async function nuevo(navegar, { lavadoraId } = {}) {
   pintar();
 
   const opciones = libres.map((l) => h('button', { className: 'opcion' },
-    h('b', {}, `Lavadora ${l.numero}`), h('span', {}, [l.marca, l.kilos && `${l.kilos} kg`].filter(Boolean).join(' · '))));
+    h('b', {}, nombreDe(l)), h('span', {}, [l.marca, l.kilos && `${l.kilos} kg`].filter(Boolean).join(' · '))));
   const marcar = () => opciones.forEach((b, i) => b.classList.toggle('elegida', libres[i].id === lavadora));
   opciones.forEach((b, i) => { b.onclick = () => { lavadora = libres[i].id; marcar(); }; });
   marcar();
@@ -72,11 +73,11 @@ export async function nuevo(navegar, { lavadoraId } = {}) {
   };
   return {
     titulo: 'Nuevo',
-    subtitulo: 'Alquiler',
+    subtitulo: lavadoraId && lavadora ? nombreDe(libres.find((l) => l.id === lavadora)) : 'Alquiler',
     contenido: [
-      h('h2', {}, '1. Cliente'), buscarEl, lista, formulario,
-      h('h2', {}, '2. Lavadora'),
-      libres.length ? h('div', { className: 'rejilla' }, opciones) : h('p', {}, 'No hay lavadoras libres.'),
+      h('h2', {}, lavadoraId && lavadora ? 'Cliente' : '1. Cliente'), buscarEl, lista, formulario,
+      lavadoraId && lavadora ? null : h('h2', {}, '2. Lavadora'),
+      lavadoraId && lavadora ? null : libres.length ? h('div', { className: 'rejilla' }, opciones) : h('p', {}, 'No hay lavadoras libres.'),
       h('p', {}, 'El tiempo cuenta después de 5 minutos de cortesía.'),
       aviso, boton,
     ],

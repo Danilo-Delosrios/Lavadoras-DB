@@ -1,5 +1,6 @@
 import { listar, obtener, guardar } from '../datos/db.js';
 import { importar } from '../datos/copia.js';
+import { nombreDe } from '../logica/formato.js';
 import { h } from './comun.js';
 
 const campo = (texto, value, type = 'number') => {
@@ -16,10 +17,11 @@ export async function ajustes(navegar) {
 
   const activas = lavadoras.filter((l) => l.activa).sort((a, b) => a.numero - b.numero);
   const tarjetas = activas.map((l) => {
+    const [nombreEl, nombre] = campo('Nombre', l.nombre, 'text');
     const [marcaEl, marca] = campo('Marca', l.marca, 'text');
     const [kilosEl, kilos] = campo('Kilos', l.kilos);
-    return h('fieldset', {}, h('legend', {}, `Lavadora ${l.numero}`), marcaEl, kilosEl,
-      boton('Guardar', async () => { await guardar('lavadoras', { ...l, marca: marca.value.trim(), kilos: Number(kilos.value) || null }); listo(); }),
+    return h('fieldset', {}, h('legend', {}, nombreDe(l)), nombreEl, marcaEl, kilosEl,
+      boton('Guardar', async () => { await guardar('lavadoras', { ...l, nombre: nombre.value.trim(), marca: marca.value.trim(), kilos: Number(kilos.value) || null }); listo(); }),
       boton('Quitar', async () => {
         if (alquileres.some((a) => a.lavadoraId === l.id && !a.cobradoEn)) { aviso.textContent = 'Está alquilada: cobra primero.'; return; }
         await guardar('lavadoras', { ...l, activa: false });

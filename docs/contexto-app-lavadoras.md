@@ -21,6 +21,7 @@ Pedido por llamada o mensaje; se toman nombre, dirección y celular; se aclaran 
 - 5 minutos de cortesía: el tiempo cuenta 5 minutos después de "Iniciar".
 - Iniciar: lunes a viernes 7:00 a. m. a 3:00 p. m.; sábados, domingos y festivos de Colombia (incluye el 9 de julio, Ley 2578 de 2026) 7:00 a. m. a 12:30 p. m. Un alquiler iniciado puede terminar después.
 - El cartel de horario dice 2:00 p. m.; vale 3:00 p. m. (falta corregir el cartel).
+- Al cobrar se puede redondear el tiempo (media hora u hora completa) o escribir el valor; el mínimo se respeta en las opciones.
 - Fuera de horario la app no permite iniciar un alquiler; en Ajustes se puede activar o desactivar ese límite.
 - Las horas y el cliente de un alquiler se pueden corregir.
 - El total del día cuenta lo cobrado en esa fecha.
@@ -37,7 +38,9 @@ Pedido por llamada o mensaje; se toman nombre, dirección y celular; se aclaran 
 - Panel de lavadora: cliente, dirección, celular, inicio, tiempo, valor; Pausar/Reanudar y Cobrar. Si está libre: marca, kilos y Alquilar.
 - Nuevo alquiler: cliente (frecuente o nuevo) y lavadora libre.
 - Cobro: tiempo, total, efectivo o transferencia.
-- El día: total, efectivo, transferencia, servicios, oración, fechas anteriores, "Cerrar el día".
+- El día: total, efectivo, transferencia, alquileres (cliente, lavadora, tiempo, cobro, pago), historial, resumen en PDF y "Cerrar el día".
+- Cada lavadora puede tener nombre propio. Hay botón "Volver" y reloj en vivo. Al alquilar desde una lavadora no se vuelve a elegir.
+- Los archivos (copia JSON y PDF) dejan elegir dónde guardar si el celular lo permite; si no, van a Descargas.
 - Oración: texto libre, una por día, opcional y a cualquier hora. Letra cursiva de estilo bíblico sobre pergamino.
 - Clientes: buscador, lista con nombre, dirección y celular, y cliente nuevo.
 - Editar alquiler: se abre desde el panel de la lavadora; corrige cliente y horas, y recalcula el valor.
