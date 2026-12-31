@@ -151,3 +151,20 @@ export function reemplazarTodo(datos) {
 }
 
 export const claveDe = (tabla) => TABLAS[tabla];
+
+// sinCobrar: la revisión va en la misma transacción para no borrar un cobro por error
+function borrar(id, sinCobrar) {
+  return new Promise((ok, error) => {
+    let motivo = null;
+    const t = db.transaction('alquileres', 'readwrite');
+    const almacen = t.objectStore('alquileres');
+    almacen.get(id).onsuccess = (e) => {
+      if (sinCobrar && e.target.result?.cobradoEn) motivo = new Error('Ese alquiler ya fue cobrado');
+      else almacen.delete(id);
+    };
+    t.oncomplete = () => (motivo ? error(motivo) : ok());
+    t.onabort = () => error(t.error);
+  });
+}
+export const cancelarAlquiler = (id) => borrar(id, true);
+export const eliminarAlquiler = (id) => borrar(id, false);

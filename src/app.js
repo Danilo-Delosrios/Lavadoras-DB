@@ -1,4 +1,3 @@
-import { diaDe } from './logica/resumen.js';
 import { abrirDB } from './datos/db.js';
 import { dia } from './pantallas/dia.js';
 import { oracion } from './pantallas/oracion.js';
@@ -10,7 +9,7 @@ import { nuevo } from './pantallas/nuevo.js';
 import { panel, cobro, editar } from './pantallas/panel.js';
 
 const PANTALLAS = { inicio, nuevo, panel, cobro, editar, dia, oracion, clientes, cliente, ajustes, historial };
-const PESTANAS = ['inicio', 'dia', 'clientes', 'ajustes'];
+const PESTANAS = ['inicio', 'dia', 'historial', 'clientes', 'ajustes'];
 let actual = 'inicio';
 let turno = 0;
 let ultimos;
@@ -22,16 +21,16 @@ async function navegar(pantalla, params) {
   if (mio !== turno) return;
   const cambio = actual !== pantalla;
   actual = pantalla;
-  const pestana = pantalla === 'ajustes' ? 'ajustes' : pantalla.startsWith('cliente') ? 'clientes'
-    : pantalla === 'dia' || pantalla === 'historial' || params?.volver === 'dia' || params?.alquilerId ? 'dia' : 'inicio';
+  const origen = params?.desde ?? params?.volver;
+  const pestana = PESTANAS.includes(pantalla) ? pantalla : pantalla === 'cliente' ? 'clientes'
+    : PESTANAS.includes(origen) ? origen : params?.alquilerId ? 'dia' : 'inicio';
   for (const p of PESTANAS) $(`ir-${p}`).classList.toggle('activa', p === pestana);
   document.querySelector('nav').style.setProperty('--i', PESTANAS.indexOf(pestana));
   ultimos = params;
   const atras = {
-    panel: ['inicio'], oracion: [params?.volver ?? 'inicio', params?.volver === 'dia' ? { fecha: params.fecha } : undefined],
+    panel: ['inicio'], oracion: [params?.volver ?? 'inicio', { fecha: params?.fecha }],
     nuevo: params?.lavadoraId ? ['panel', params] : ['inicio'], cobro: ['panel', params],
-    editar: params?.alquilerId ? ['dia'] : ['panel', params], cliente: ['clientes'], historial: ['dia'],
-    dia: params?.fecha && params.fecha !== diaDe(Date.now()) ? ['historial'] : null,
+    editar: params?.alquilerId ? [params.desde ?? 'dia', { fecha: params.fecha }] : ['panel', params], cliente: ['clientes'],
   }[pantalla];
   $('volver').hidden = !atras;
   if (atras) $('volver').onclick = () => navegar(...atras);

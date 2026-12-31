@@ -21,6 +21,8 @@ Pedido por llamada o mensaje; se toman nombre, dirección y celular; se aclaran 
 - 5 minutos de cortesía: el tiempo cuenta 5 minutos después de "Iniciar".
 - Iniciar: lunes a viernes 7:00 a. m. a 3:00 p. m.; sábados, domingos y festivos de Colombia (incluye el 9 de julio, Ley 2578 de 2026) 7:00 a. m. a 12:30 p. m. Un alquiler iniciado puede terminar después.
 - El cartel de horario dice 2:00 p. m.; vale 3:00 p. m. (falta corregir el cartel).
+- Un alquiler sin cobrar se puede cancelar y un cobro se puede eliminar, con confirmación.
+- Pestaña Historial: calendario del mes coloreado por cantidad de alquileres, detalle y PDF por día, resumen del mes y días con más movimiento. "Día" muestra solo hoy.
 - Al cobrar se puede redondear el tiempo (media hora u hora completa) o escribir el valor; el mínimo se respeta en las opciones.
 - Fuera de horario la app no permite iniciar un alquiler; en Ajustes se puede activar o desactivar ese límite.
 - Las horas y el cliente de un alquiler se pueden corregir.

@@ -60,7 +60,7 @@ fieldset { display: flex; flex-direction: column; gap: 8px; border: 0; border-bo
 legend { font-weight: 700; }
 input[type=file] { padding: 12px; }
 nav { position: relative; }
-nav::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 24px) / 4); border-radius: 24px; background: var(--lima); transform: translateX(calc(var(--i, 0) * (100% + 4px))); transition: transform .3s ease; }
+nav::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 6px; width: calc((100% - 28px) / 5); border-radius: 24px; background: var(--lima); transform: translateX(calc(var(--i, 0) * (100% + 4px))); transition: transform .3s ease; }
 nav button { position: relative; transition: color .3s; }
 .entra { animation: entrar .25s ease-out; }
 @keyframes entrar { from { opacity: 0; transform: translateY(10px); } }
@@ -76,3 +76,16 @@ textarea.oracion { width: 100%; min-height: 340px; padding: 0; border: 0; backgr
 .amen { margin-top: 8px; text-align: right; font: italic 22px Oracion, Georgia, serif; color: #8A6A35; }
 #volver { min-height: 40px; margin-bottom: 6px; padding: 0 14px; border: 2.5px solid var(--oscuro); border-radius: 20px; background: var(--blanco); font-weight: 700; }
 #volver[hidden] { display: none; }
+nav button { font-size: 13px; min-width: 0; padding: 0; }
+.calendario { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.dia { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px; min-width: 0; padding: 0; border: 1px solid var(--agua); border-radius: 10px; background: #fff; font-size: 12px; }
+.dia b { font-size: 16px; min-height: 19px; }
+.nivel-1 { background: #E2F4B5; }
+.nivel-2 { background: var(--lima); }
+.nivel-3 { background: var(--oscuro); color: var(--blanco); }
+.dia.marcado { border: 3px solid var(--azul); }
+.leyenda span { display: inline-block; margin-left: 6px; padding: 2px 10px; border-radius: 10px; font-size: 13px; }
+.barra { display: grid; grid-template-columns: 82px 1fr 28px; align-items: center; gap: 8px; min-height: 28px; }
+.barra div { height: 14px; }
+.barra i { display: block; height: 100%; border-radius: 7px; background: var(--azul); }
+.barra b { text-align: right; }

@@ -1,5 +1,5 @@
 // Subir VERSION cada vez que se publique un cambio
-const VERSION = 'lavadoras-v4';
+const VERSION = 'lavadoras-v5';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -19,6 +19,7 @@ const ARCHIVOS = [
   './src/logica/alquiler.js',
   './src/logica/clientes.js',
   './src/logica/cobro.js',
+  './src/logica/estadisticas.js',
   './src/logica/formato.js',
   './src/logica/horario.js',
   './src/logica/pdf.js',

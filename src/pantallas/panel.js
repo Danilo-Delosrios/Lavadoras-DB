@@ -1,4 +1,4 @@
-import { listar, obtener, guardar, modificarAlquiler, detener, cobrar, editarAlquiler } from '../datos/db.js';
+import { listar, obtener, guardar, cancelarAlquiler, eliminarAlquiler, modificarAlquiler, detener, cobrar, editarAlquiler } from '../datos/db.js';
 import { estadoLavadora, tiempoCobrable, pausar, reanudar, reiniciar } from '../logica/alquiler.js';
 import { calcularCobro, opcionesRedondeo } from '../logica/cobro.js';
 import { nombreDe, reloj } from '../logica/formato.js';
@@ -8,6 +8,12 @@ import { h, vivo, duracion, dibujo, pesos, TEXTO } from './comun.js';
 const fila = (a, b) => h('div', { className: 'fila' }, h('span', {}, a), h('b', {}, b));
 const hora = (ms) => new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit' }).format(ms);
 const boton = (texto, onclick, clase = '') => h('button', { className: `boton ${clase}`, onclick }, texto);
+
+function confirmacion(pregunta, si, hacer) {
+  const caja = h('div', { className: 'confirmar', hidden: true }, h('b', {}, pregunta),
+    boton('No', () => { caja.hidden = true; }), boton(si, hacer, 'oscuro'));
+  return caja;
+}
 
 async function cargar(lavadoraId) {
   const [lavadora, alquileres, clientes, config] = await Promise.all(
@@ -45,6 +51,10 @@ export async function panel(navegar, { lavadoraId }) {
   const confirmar = h('div', { className: 'confirmar', hidden: true },
     h('b', {}, `¿Borrar ${duracion(ms)}? El contador vuelve a 0.`),
     boton('No', () => { confirmar.hidden = true; }), boton('Sí, borrar', () => cambiar(reiniciar), 'oscuro'));
+  const anular = confirmacion('¿Cancelar este alquiler? Se borra y no suma en los totales.', 'Sí, cancelar', async () => {
+    await cancelarAlquiler(a.id);
+    navegar('inicio');
+  });
   const cobrarAhora = async () => { await detener(a.id, Date.now()); navegar('cobro', { lavadoraId }); };
   return { titulo, subtitulo: cliente?.nombre ?? '', contenido: [cabeza,
     fila('Dirección', cliente?.direccion ?? ''), fila('Celular', cliente?.celular ?? ''), fila('Inicio', hora(a.inicio)),
@@ -55,7 +65,9 @@ export async function panel(navegar, { lavadoraId }) {
     boton(estado === 'por cobrar' ? 'Cobrar' : 'Detener y cobrar', cobrarAhora, 'oscuro'),
     estado === 'pausa' && boton('↺ Empezar de cero', () => { confirmar.hidden = false; }),
     confirmar,
-    boton('✎ Editar', () => navegar('editar', { lavadoraId }))] };
+    boton('✎ Editar', () => navegar('editar', { lavadoraId })),
+    boton('✕ Cancelar alquiler (fue un error)', () => { anular.hidden = false; anular.scrollIntoView({ block: 'nearest' }); }),
+    anular] };
 }
 
 export async function cobro(navegar, { lavadoraId }) {
@@ -112,11 +124,15 @@ export async function cobro(navegar, { lavadoraId }) {
 // datetime-local usa la hora del celular, sin segundos
 const aCampo = (ms) => (ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
 
-export async function editar(navegar, { lavadoraId, alquilerId }) {
+export async function editar(navegar, { lavadoraId, alquilerId, desde: origen = 'dia', fecha }) {
   const clientes = await listar('clientes');
   const a = alquilerId ? await obtener('alquileres', alquilerId) : (await cargar(lavadoraId)).alquiler;
   if (!a) return panel(navegar, { lavadoraId });
-  const volver = () => (alquilerId ? navegar('dia', { fecha: diaDe(a.cobradoEn) }) : navegar('panel', { lavadoraId }));
+  const volver = () => (alquilerId ? navegar(origen, { fecha: fecha ?? diaDe(a.cobradoEn) }) : navegar('panel', { lavadoraId }));
+  const borrar = confirmacion('¿Eliminar este cobro? Se resta de los totales y no se puede deshacer.', 'Sí, eliminar', async () => {
+    await eliminarAlquiler(a.id);
+    volver();
+  });
   const cliente = h('select', {}, clientes.map((c) => h('option', { value: c.id }, `${c.nombre} · ${c.celular}`)));
   cliente.value = a.clienteId;
   const inicio = h('input', { type: 'datetime-local', value: aCampo(a.inicio) });
@@ -139,5 +155,7 @@ export async function editar(navegar, { lavadoraId, alquilerId }) {
   return { titulo: 'Editar', subtitulo: 'Corregir el alquiler', contenido: [
     h('label', {}, 'Cliente', cliente), h('label', {}, 'Hora de inicio', inicio), h('label', {}, 'Hora de fin (vacía si sigue en uso)', fin),
     cobrado && h('label', {}, 'Valor cobrado', cobrado),
-    aviso, boton('Guardar cambios', guardar, 'oscuro'), boton('Cancelar', volver)] };
+    aviso, boton('Guardar cambios', guardar, 'oscuro'), boton('Volver sin guardar', volver),
+    a.cobradoEn ? boton('🗑 Eliminar cobro', () => { borrar.hidden = false; borrar.scrollIntoView({ block: 'nearest' }); }) : null,
+    borrar] };
 }
