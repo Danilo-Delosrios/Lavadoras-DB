@@ -20,6 +20,7 @@ export async function inicio(navegar) {
     contenido: [
       h('div', { className: 'rejilla' }, tarjetas),
       h('button', { className: 'boton oscuro', onclick: () => navegar('nuevo') }, '+ Nuevo alquiler'),
+      h('button', { className: 'boton', onclick: () => navegar('oracion') }, '✎ Oración de hoy'),
     ],
   };
 }

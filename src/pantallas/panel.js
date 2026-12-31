@@ -1,6 +1,7 @@
 import { listar, obtener, modificarAlquiler, detener, cobrar, editarAlquiler } from '../datos/db.js';
 import { estadoLavadora, tiempoCobrable, pausar, reanudar, reiniciar } from '../logica/alquiler.js';
 import { calcularCobro } from '../logica/cobro.js';
+import { diaDe } from '../logica/resumen.js';
 import { h, duracion, dibujo, pesos, TEXTO } from './comun.js';
 
 const fila = (a, b) => h('div', { className: 'fila' }, h('span', {}, a), h('b', {}, b));
@@ -71,9 +72,11 @@ export async function cobro(navegar, { lavadoraId }) {
 // datetime-local usa la hora del celular, sin segundos
 const aCampo = (ms) => (ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
 
-export async function editar(navegar, { lavadoraId }) {
-  const { clientes, alquiler: a } = await cargar(lavadoraId);
+export async function editar(navegar, { lavadoraId, alquilerId }) {
+  const clientes = await listar('clientes');
+  const a = alquilerId ? await obtener('alquileres', alquilerId) : (await cargar(lavadoraId)).alquiler;
   if (!a) return panel(navegar, { lavadoraId });
+  const volver = () => (alquilerId ? navegar('dia', { fecha: diaDe(a.cobradoEn) }) : navegar('panel', { lavadoraId }));
   const cliente = h('select', {}, clientes.map((c) => h('option', { value: c.id }, `${c.nombre} · ${c.celular}`)));
   cliente.value = a.clienteId;
   const inicio = h('input', { type: 'datetime-local', value: aCampo(a.inicio) });
@@ -87,10 +90,10 @@ export async function editar(navegar, { lavadoraId }) {
     if (desde === null || desde > Date.now() || hasta > Date.now()) { aviso.textContent = 'Revisa las horas: no pueden estar vacías ni en el futuro.'; return; }
     try {
       await editarAlquiler(a.id, { clienteId: cliente.value, inicio: desde, fin: hasta });
-      navegar('panel', { lavadoraId });
+      volver();
     } catch (e) { aviso.textContent = e.message; }
   };
   return { titulo: 'Editar', subtitulo: 'Corregir el alquiler', contenido: [
     h('label', {}, 'Cliente', cliente), h('label', {}, 'Hora de inicio', inicio), h('label', {}, 'Hora de fin (vacía si sigue en uso)', fin),
-    aviso, boton('Guardar cambios', guardar, 'oscuro'), boton('Cancelar', () => navegar('panel', { lavadoraId }))] };
+    aviso, boton('Guardar cambios', guardar, 'oscuro'), boton('Cancelar', volver)] };
 }

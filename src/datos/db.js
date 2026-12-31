@@ -124,3 +124,26 @@ export const editarAlquiler = (id, { clienteId, inicio, fin }) => modificarAlqui
   if (a.cobradoEn) editado.valor = calcularCobro(tiempoCobrable(editado, fin, config), config);
   return editado;
 });
+
+export const NOMBRES = Object.keys(TABLAS);
+
+// Borra y escribe todo en una sola transacción: o entra la copia completa o no cambia nada
+export function reemplazarTodo(datos) {
+  return new Promise((ok, error) => {
+    const t = db.transaction(NOMBRES, 'readwrite');
+    t.oncomplete = () => ok();
+    t.onabort = () => error(t.error);
+    try {
+      for (const tabla of NOMBRES) {
+        const almacen = t.objectStore(tabla);
+        almacen.clear();
+        for (const registro of datos[tabla]) almacen.put(registro);
+      }
+    } catch (fallo) {
+      t.abort();
+      error(fallo);
+    }
+  });
+}
+
+export const claveDe = (tabla) => TABLAS[tabla];

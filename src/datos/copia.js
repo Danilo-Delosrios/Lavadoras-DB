@@ -1,0 +1,18 @@
+import { listar, reemplazarTodo, claveDe, NOMBRES } from './db.js';
+
+export async function exportar() {
+  const datos = {};
+  for (const tabla of NOMBRES) datos[tabla] = await listar(tabla);
+  return JSON.stringify({ app: 'lavadoras-db', version: 1, datos });
+}
+
+export async function importar(json) {
+  const fallo = new Error('El archivo no es una copia válida');
+  let copia;
+  try { copia = JSON.parse(json); } catch { throw fallo; }
+  const valida = copia?.app === 'lavadoras-db' && copia.version === 1
+    && NOMBRES.every((t) => Array.isArray(copia.datos?.[t]) && copia.datos[t].every((r) => r?.[claveDe(t)]))
+    && Number.isFinite(copia.datos.config.find((c) => c.id === 'config')?.valorHora);
+  if (!valida) throw fallo;
+  await reemplazarTodo(copia.datos);
+}
