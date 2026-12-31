@@ -25,6 +25,8 @@ Pedido por llamada o mensaje; se toman nombre, dirección y celular; se aclaran 
 - Las horas y el cliente de un alquiler se pueden corregir.
 - El total del día cuenta lo cobrado en esa fecha.
 
+- "Detener y cobrar" congela el tiempo en ese momento; el pago se confirma después. Mientras tanto la lavadora queda "Por cobrar".
+
 ## Pausa
 - "Pausar" detiene el tiempo; "Reanudar" continúa donde iba. La pausa no se cobra.
 - "Empezar de cero" (solo en pausa) pide confirmación y borra lo contado.

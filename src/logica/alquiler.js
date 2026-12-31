@@ -25,5 +25,5 @@ export function estadoLavadora(lavadora, alquileres, ahora, config) {
   if (!a) return { estado: 'libre', progreso: 0, ms: 0, alquiler: null };
   const ms = tiempoCobrable(a, ahora, config);
   const progreso = Math.min(100, Math.round((ms / (config.minimoHoras * 3600000)) * 100));
-  return { estado: enPausa(a) ? 'pausa' : 'en uso', progreso, ms, alquiler: a };
+  return { estado: a.fin ? 'por cobrar' : enPausa(a) ? 'pausa' : 'en uso', progreso, ms, alquiler: a };
 }

@@ -1,3 +1,6 @@
+import { calcularCobro } from '../logica/cobro.js';
+import { tiempoCobrable, reanudar } from '../logica/alquiler.js';
+
 const CONFIG = {
   id: 'config', valorHora: 4000, minimoHoras: 2, cortesiaMin: 5,
   horarioSemana: { desde: '07:00', hasta: '15:00' },
@@ -76,3 +79,48 @@ export function iniciarAlquiler({ clienteId, lavadoraId, inicio }) {
     t.onabort = () => error(t.error);
   });
 }
+
+// Lee y escribe el alquiler en una sola transacción
+export function modificarAlquiler(id, cambiar) {
+  return new Promise((ok, error) => {
+    let resultado = null;
+    let motivo = null;
+    const t = db.transaction(['alquileres', 'config'], 'readwrite');
+    t.objectStore('config').get('config').onsuccess = (c) => {
+      t.objectStore('alquileres').get(id).onsuccess = (e) => {
+        try {
+          if (!e.target.result) throw new Error('El alquiler no existe');
+          resultado = cambiar(e.target.result, c.target.result);
+          t.objectStore('alquileres').put(resultado);
+        } catch (fallo) {
+          motivo = fallo;
+          t.abort();
+        }
+      };
+    };
+    t.oncomplete = () => ok(resultado);
+    t.onabort = () => error(motivo ?? t.error);
+  });
+}
+
+export const detener = (id, ahora) =>
+  modificarAlquiler(id, (a) => (a.cobradoEn || a.fin ? a : { ...a, fin: ahora }));
+
+export const cobrar = (id, formaPago, ahora) => modificarAlquiler(id, (a, config) => {
+  if (a.cobradoEn) return a;
+  const cerrado = { ...reanudar(a, a.fin ?? ahora), fin: a.fin ?? ahora };
+  return { ...cerrado, formaPago, cobradoEn: ahora, valor: calcularCobro(tiempoCobrable(cerrado, ahora, config), config) };
+});
+
+export const editarAlquiler = (id, { clienteId, inicio, fin }) => modificarAlquiler(id, (a, config) => {
+  if (fin !== null && fin <= inicio) throw new Error('La hora de fin debe ser posterior a la de inicio');
+  if (a.cobradoEn && fin === null) throw new Error('Un alquiler cobrado necesita hora de fin');
+  const tope = fin ?? Infinity;
+  // Las pausas que quedan fuera del nuevo horario se recortan
+  const pausas = a.pausas
+    .map((p) => ({ desde: Math.max(p.desde, inicio), hasta: p.hasta === null ? (fin ?? null) : Math.min(p.hasta, tope) }))
+    .filter((p) => p.hasta === null ? p.desde < tope : p.hasta > p.desde);
+  const editado = { ...a, clienteId, inicio, fin, pausas };
+  if (a.cobradoEn) editado.valor = calcularCobro(tiempoCobrable(editado, fin, config), config);
+  return editado;
+});

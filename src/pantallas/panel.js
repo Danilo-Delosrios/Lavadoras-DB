@@ -1,0 +1,96 @@
+import { listar, obtener, modificarAlquiler, detener, cobrar, editarAlquiler } from '../datos/db.js';
+import { estadoLavadora, tiempoCobrable, pausar, reanudar, reiniciar } from '../logica/alquiler.js';
+import { calcularCobro } from '../logica/cobro.js';
+import { h, duracion, dibujo, pesos, TEXTO } from './comun.js';
+
+const fila = (a, b) => h('div', { className: 'fila' }, h('span', {}, a), h('b', {}, b));
+const hora = (ms) => new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit' }).format(ms);
+const boton = (texto, onclick, clase = '') => h('button', { className: `boton ${clase}`, onclick }, texto);
+
+async function cargar(lavadoraId) {
+  const [lavadora, alquileres, clientes, config] = await Promise.all(
+    [obtener('lavadoras', lavadoraId), listar('alquileres'), listar('clientes'), obtener('config', 'config')]);
+  const e = estadoLavadora(lavadora, alquileres, Date.now(), config);
+  const cliente = clientes.find((c) => c.id === e.alquiler?.clienteId);
+  const cabeza = h('div', { className: 'centro' }, h('span', { className: e.estado.replace(' ', '-') }, dibujo(e.estado, e.progreso)),
+    h('b', {}, TEXTO[e.estado]));
+  return { lavadora, clientes, config, cliente, cabeza, ...e };
+}
+
+export async function panel(navegar, { lavadoraId }) {
+  const { lavadora, config, cliente, cabeza, estado, ms, alquiler: a } = await cargar(lavadoraId);
+  const titulo = `Lavadora ${lavadora.numero}`;
+  if (!a) {
+    return { titulo, subtitulo: 'Libre', contenido: [cabeza,
+      fila('Marca', lavadora.marca || 'Sin dato'), fila('Kilos', lavadora.kilos ?? 'Sin dato'),
+      boton('Alquilar', () => navegar('nuevo', { lavadoraId }), 'oscuro')] };
+  }
+  const cambiar = async (fn) => { await modificarAlquiler(a.id, (x) => fn(x, Date.now())); navegar('panel', { lavadoraId }); };
+  const confirmar = h('div', { className: 'confirmar', hidden: true },
+    h('b', {}, `¿Borrar ${duracion(ms)}? El contador vuelve a 0.`),
+    boton('No', () => { confirmar.hidden = true; }), boton('Sí, borrar', () => cambiar(reiniciar), 'oscuro'));
+  const cobrarAhora = async () => { await detener(a.id, Date.now()); navegar('cobro', { lavadoraId }); };
+  return { titulo, subtitulo: cliente?.nombre ?? '', contenido: [cabeza,
+    fila('Dirección', cliente?.direccion ?? ''), fila('Celular', cliente?.celular ?? ''), fila('Inicio', hora(a.inicio)),
+    fila('Tiempo', duracion(ms)), fila('Valor', pesos(calcularCobro(ms, config))),
+    estado === 'en uso' && boton('❚❚ Pausar', () => cambiar(pausar)),
+    estado === 'pausa' && boton('▶ Reanudar', () => cambiar(reanudar)),
+    boton(estado === 'por cobrar' ? 'Cobrar' : 'Detener y cobrar', cobrarAhora, 'oscuro'),
+    estado === 'pausa' && boton('↺ Empezar de cero', () => { confirmar.hidden = false; }),
+    confirmar,
+    boton('✎ Editar', () => navegar('editar', { lavadoraId }))] };
+}
+
+export async function cobro(navegar, { lavadoraId }) {
+  const { config, cliente, alquiler: a } = await cargar(lavadoraId);
+  if (!a) return panel(navegar, { lavadoraId });
+  const ms = tiempoCobrable(a, a.fin ?? Date.now(), config);
+  let forma = null;
+  const formas = ['efectivo', 'transferencia'].map((f) => h('button', { className: 'opcion', onclick: (ev) => {
+    forma = f;
+    formas.forEach((b) => b.classList.toggle('elegida', b === ev.currentTarget));
+    confirmar.disabled = false;
+  } }, h('b', {}, f === 'efectivo' ? 'Efectivo' : 'Transferencia')));
+  const confirmar = boton('Confirmar cobro', async () => {
+    confirmar.disabled = true;
+    await cobrar(a.id, forma, Date.now());
+    navegar('inicio');
+  }, 'oscuro');
+  confirmar.disabled = true;
+  const seguir = async () => {
+    await modificarAlquiler(a.id, (x) => (x.cobradoEn ? x : { ...x, fin: null }));
+    navegar('panel', { lavadoraId });
+  };
+  return { titulo: 'Cobrar', subtitulo: cliente?.nombre ?? '', contenido: [
+    fila('Inicio', hora(a.inicio)), fila('Fin', hora(a.fin)), fila('Tiempo cobrado', duracion(ms)),
+    h('div', { className: 'centro' }, h('span', {}, 'Total a pagar'), h('span', { className: 'total' }, pesos(calcularCobro(ms, config)))),
+    h('div', { className: 'rejilla' }, formas), confirmar,
+    boton('El tiempo sigue corriendo (fue un error)', seguir)] };
+}
+
+// datetime-local usa la hora del celular, sin segundos
+const aCampo = (ms) => (ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
+
+export async function editar(navegar, { lavadoraId }) {
+  const { clientes, alquiler: a } = await cargar(lavadoraId);
+  if (!a) return panel(navegar, { lavadoraId });
+  const cliente = h('select', {}, clientes.map((c) => h('option', { value: c.id }, `${c.nombre} · ${c.celular}`)));
+  cliente.value = a.clienteId;
+  const inicio = h('input', { type: 'datetime-local', value: aCampo(a.inicio) });
+  const fin = h('input', { type: 'datetime-local', value: aCampo(a.fin) });
+  // si no se tocó el campo, se conservan los segundos originales
+  const leer = (campo, original) => (campo.value === aCampo(original) ? original : campo.value ? new Date(campo.value).getTime() : null);
+  const aviso = h('p', { className: 'aviso', role: 'alert' });
+  const guardar = async () => {
+    const desde = leer(inicio, a.inicio);
+    const hasta = leer(fin, a.fin);
+    if (desde === null || desde > Date.now() || hasta > Date.now()) { aviso.textContent = 'Revisa las horas: no pueden estar vacías ni en el futuro.'; return; }
+    try {
+      await editarAlquiler(a.id, { clienteId: cliente.value, inicio: desde, fin: hasta });
+      navegar('panel', { lavadoraId });
+    } catch (e) { aviso.textContent = e.message; }
+  };
+  return { titulo: 'Editar', subtitulo: 'Corregir el alquiler', contenido: [
+    h('label', {}, 'Cliente', cliente), h('label', {}, 'Hora de inicio', inicio), h('label', {}, 'Hora de fin (vacía si sigue en uso)', fin),
+    aviso, boton('Guardar cambios', guardar, 'oscuro'), boton('Cancelar', () => navegar('panel', { lavadoraId }))] };
+}

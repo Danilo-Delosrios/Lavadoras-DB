@@ -20,11 +20,10 @@ button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 .rejilla { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .lavadora { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 0 8px; background: none; border: 0; border-bottom: 4px solid var(--oscuro); }
-.lavadora:disabled { cursor: default; color: var(--oscuro); }
 .dibujo { position: relative; width: 112px; height: 112px; border-radius: 16px; }
 .dibujo img { width: 100%; height: 100%; }
 .libre .dibujo { background: var(--lima); padding: 7px; }
-.pausa .dibujo { background: var(--pausa); padding: 7px; }
+.pausa .dibujo, .por-cobrar .dibujo { background: var(--pausa); padding: 7px; }
 .anillo, .burbujas { position: absolute; left: 17%; top: 23%; width: 66%; height: 66%; border-radius: 50%; }
 .anillo { background: conic-gradient(var(--azul) calc(var(--p) * 1%), transparent 0); mask: radial-gradient(closest-side, transparent 84%, #000 86%); }
 .burbujas { background: radial-gradient(circle at 35% 68%, #fff 0 5px, transparent 6px), radial-gradient(circle at 62% 60%, #fff 0 3px, transparent 4px); animation: girar 4s linear infinite; }
@@ -35,7 +34,8 @@ button { cursor: pointer; }
 .boton.oscuro { background: var(--oscuro); color: var(--blanco); font-weight: 700; }
 .boton:disabled { opacity: .45; cursor: default; }
 label { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; font-weight: 700; }
-input { padding: 0 14px; width: 100%; }
+input, select { padding: 0 14px; width: 100%; }
+select { font: inherit; color: inherit; min-height: 50px; border: 2.5px solid var(--oscuro); border-radius: 18px; background: #fff; }
 summary { padding: 13px 16px; font-weight: 700; cursor: pointer; }
 .lista { display: flex; flex-direction: column; gap: 10px; }
 .opcion { display: flex; flex-direction: column; align-items: flex-start; padding: 8px 14px; text-align: left; }
@@ -48,3 +48,8 @@ nav { display: flex; gap: 4px; padding: 6px; background: var(--oscuro); border-r
 nav button { flex: 1; min-height: 46px; border: 0; border-radius: 24px; background: none; color: var(--blanco); font-weight: 700; }
 nav button.activa { background: var(--lima); color: var(--oscuro); }
 nav button:disabled { opacity: .5; }
+.fila { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--agua); }
+.centro { display: flex; flex-direction: column; align-items: center; }
+.total { font: 40px Titulo, sans-serif; }
+.confirmar { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 2.5px solid var(--oscuro); border-radius: 18px; background: var(--pausa); }
+.confirmar[hidden] { display: none; }
