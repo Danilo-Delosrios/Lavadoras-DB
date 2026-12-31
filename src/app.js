@@ -38,3 +38,4 @@ abrirDB().then(() => {
   setInterval(refrescar, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refrescar(); });
 }).catch(() => { $('pantalla').textContent = 'No se pudo abrir el almacenamiento del dispositivo.'; });
+navigator.serviceWorker?.register('sw.js');

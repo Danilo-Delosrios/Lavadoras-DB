@@ -1,7 +1,7 @@
 # Contexto: app de alquiler de lavadoras DB
 
 Adjuntar este archivo y los logos al pedir la construcción.
-Estado: boceto en revisión. Todavía no hay código.
+Estado: app construida (8 tareas); falta publicarla y probarla en el celular.
 Boceto: https://claude.ai/artifact/5zNwPdRzRjHiQvMe2MrRD2
 
 ## Propósito
