@@ -1,5 +1,5 @@
 // Subir VERSION cada vez que se publique un cambio
-const VERSION = 'lavadoras-v5';
+const VERSION = 'lavadoras-v6';
 const ARCHIVOS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const ARCHIVOS = [
   './manifest.webmanifest',
   './assets/app-192.png',
   './assets/app-512.png',
+  './assets/cuaderno.woff2',
   './assets/icono-lavadora.png',
   './assets/logo.png',
   './assets/texto-400.woff2',

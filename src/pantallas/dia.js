@@ -6,32 +6,33 @@ import { reloj, nombreDe } from '../logica/formato.js';
 import { guardarArchivo } from './archivo.js';
 import { h, pesos } from './comun.js';
 
-const fila = (a, b) => h('div', { className: 'fila' }, h('span', {}, a), h('b', {}, b));
-
 export async function dia(navegar) {
   const fecha = diaDe(Date.now());
   const [alquileres, clientes, escrita, lavadoras, config] = await Promise.all(
     [listar('alquileres'), listar('clientes'), obtener('oraciones', fecha), listar('lavadoras'), obtener('config', 'config')]);
   const r = resumenDia(alquileres, fecha);
-  const hoy = fecha;
-  const fin = new Date(`${fecha}T12:00`);
-  const boton = (texto, onclick, extra = {}) => h('button', { className: 'boton', onclick, ...extra }, texto);
   const aviso = h('p', { role: 'status' });
-  const quien = (a) => clientes.find((c) => c.id === a.clienteId)?.nombre ?? 'Cliente';
-  const cual = (a) => nombreDe(lavadoras.find((l) => l.id === a.lavadoraId));
-  const cuanto = (a) => reloj(tiempoCobrable(a, a.fin, a.tarifa ?? config));
   const cerrar = async () => {
-    aviso.textContent = await guardarArchivo(`lavadoras-${hoy}.json`, await exportar(), 'application/json');
+    aviso.textContent = await guardarArchivo(`lavadoras-${fecha}.json`, await exportar(), 'application/json');
   };
-  return { titulo: 'El día', subtitulo: new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }).format(fin), contenido: [
-    h('div', { className: 'centro' }, h('span', {}, `Total cobrado · ${r.servicios.length} ${r.servicios.length === 1 ? 'servicio' : 'servicios'}`), h('span', { className: 'total' }, pesos(r.total))),
-    fila('Efectivo', pesos(r.efectivo)), fila('Transferencia', pesos(r.transferencia)),
-    h('div', { className: 'lista' }, r.servicios.map((a) => h('button', {
-      className: 'opcion', onclick: () => navegar('editar', { alquilerId: a.id }),
-    }, h('b', {}, `${quien(a)} · ${pesos(a.valor)}`),
-    h('span', {}, `${cual(a)} · ${cuanto(a)} · ${a.formaPago}`)))),
-    r.servicios.length ? h('p', {}, 'Toca un alquiler para corregirlo.') : null,
-    h('b', {}, 'Oración'), h('p', { className: 'texto oracion pergamino' }, escrita?.texto || 'Todavía no hay oración hoy.'),
-    boton('✎ Escribir oración', () => navegar('oracion', { fecha, volver: 'dia' })),
-    boton('✓ Cerrar el día (copia de seguridad)', cerrar, { className: 'boton oscuro' }), aviso] };
+  const renglon = (a, i) => h('button', { className: 'renglon', onclick: () => navegar('editar', { alquilerId: a.id }) },
+    h('i', {}, `${i + 1}-`),
+    h('span', {}, clientes.find((c) => c.id === a.clienteId)?.nombre ?? 'Cliente',
+      h('small', {}, `${nombreDe(lavadoras.find((l) => l.id === a.lavadoraId))} · ${reloj(tiempoCobrable(a, a.fin, a.tarifa ?? config))} · ${a.formaPago}`)),
+    h('b', {}, pesos(a.valor)));
+  const nota = (texto, valor, clase) => h('div', { className: `ficha ${clase}` }, h('span', {}, texto), h('b', {}, valor));
+  const hoja = h('section', { className: 'cuaderno' },
+    h('h2', {}, 'Oración'),
+    h('button', { className: 'rezo oracion', onclick: () => navegar('oracion', { fecha, volver: 'dia' }) },
+      escrita?.texto || 'Toca aquí para escribir la oración de hoy…'),
+    h('h2', {}, 'Alquileres de hoy'),
+    r.servicios.length ? r.servicios.map(renglon) : h('p', { className: 'vacio' }, 'Todavía no hay cobros.'),
+    h('div', { className: 'suma' }, h('span', {}, 'Total del día'), h('b', {}, pesos(r.total))));
+  return {
+    titulo: 'El día',
+    subtitulo: new Intl.DateTimeFormat('es-CO', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()),
+    contenido: [hoja,
+      h('div', { className: 'rejilla' }, nota('Efectivo', pesos(r.efectivo), 'verde'), nota('Transferencia', pesos(r.transferencia), 'agua')),
+      h('button', { className: 'boton oscuro', onclick: cerrar }, '✓ Cerrar el día (copia de seguridad)'), aviso],
+  };
 }

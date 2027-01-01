@@ -38,6 +38,7 @@ async function navegar(pantalla, params) {
   $('subtitulo').textContent = vista.subtitulo;
   $('pantalla').replaceChildren(...vista.contenido.filter(Boolean));
   if (cambio) {
+    $('pantalla').scrollTop = 0;
     $('pantalla').classList.remove('entra');
     void $('pantalla').offsetWidth; // reinicia la animación
     $('pantalla').classList.add('entra');

@@ -13,7 +13,7 @@ const fila = (a, b) => h('div', { className: 'fila' }, h('span', {}, a), h('b', 
 const DIAS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const NOMBRES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
-export async function historial(navegar, { fecha, mes = fecha?.slice(0, 7) ?? mesDe(Date.now()) } = {}) {
+export async function historial(navegar, { fecha, mes = fecha?.slice(0, 7) ?? mesDe(Date.now()), vista = 'calendario' } = {}) {
   const [alquileres, clientes, lavadoras, config, oraciones] = await Promise.all([listar('alquileres'), listar('clientes'),
     listar('lavadoras'), obtener('config', 'config'), listar('oraciones')]);
   const hoy = diaDe(Date.now());
@@ -21,7 +21,7 @@ export async function historial(navegar, { fecha, mes = fecha?.slice(0, 7) ?? me
   const m = resumenMes(alquileres, mes);
   const mover = (n) => {
     const [a, b] = mes.split('-').map(Number);
-    navegar('historial', { mes: diaDe(new Date(a, b - 1 + n, 1).getTime()).slice(0, 7) });
+    navegar('historial', { mes: diaDe(new Date(a, b - 1 + n, 1).getTime()).slice(0, 7), vista });
   };
   const boton = (texto, onclick, extra = {}) => h('button', { className: 'boton', onclick, ...extra }, texto);
 
@@ -58,19 +58,28 @@ export async function historial(navegar, { fecha, mes = fecha?.slice(0, 7) ?? me
   }
 
   const maximo = Math.max(1, ...m.semana);
-  return { titulo: 'Historial', subtitulo: formato(`${mes}-01`, { month: 'long', year: 'numeric' }), contenido: [
-    h('div', { className: 'rejilla' }, boton('‹ Mes anterior', () => mover(-1)), boton('Mes siguiente ›', () => mover(1), { disabled: mes >= hoy.slice(0, 7) })),
-    calendario,
-    h('p', { className: 'leyenda' }, 'Alquileres: ', ...[['1', '1–2'], ['2', '3–5'], ['3', '6 o más']].map(([n, t]) => h('span', { className: `nivel-${n}` }, t))),
-    ...detalle,
-    h('h2', {}, 'Resumen del mes'),
-    fila('Total cobrado', pesos(m.total)), fila('Alquileres', String(m.cantidad)),
-    fila('Efectivo', pesos(m.efectivo)), fila('Transferencia', pesos(m.transferencia)),
-    fila('Mejor día', m.mejor ? `${formato(m.mejor.fecha, { day: 'numeric', month: 'short' })} · ${pesos(m.mejor.total)}` : 'Sin datos'),
+  const ficha = (texto, valor, clase = '') => h('div', { className: `ficha ${clase}` }, h('span', {}, texto), h('b', {}, valor));
+  const pestana = (id, texto) => h('button', { className: vista === id ? 'activa' : '', ariaPressed: String(vista === id),
+    onclick: () => navegar('historial', { mes, fecha: elegida?.startsWith(mes) ? elegida : undefined, vista: id }) }, texto);
+  const resumen = [
+    h('div', { className: 'ficha oscura grande' }, h('span', {}, 'Total cobrado en el mes'), h('b', {}, pesos(m.total))),
+    h('div', { className: 'rejilla' },
+      ficha('Efectivo', pesos(m.efectivo), 'verde'), ficha('Transferencia', pesos(m.transferencia), 'agua'),
+      ficha('Alquileres', String(m.cantidad)),
+      ficha('Mejor día', m.mejor ? formato(m.mejor.fecha, { day: 'numeric', month: 'short' }) : 'Sin datos', 'amarilla')),
     h('h2', {}, 'Días con más movimiento'),
-    h('div', {}, m.semana.map((n, i) => {
+    h('div', { className: 'columnas' }, m.semana.map((n, i) => {
       const barra = h('i');
-      barra.style.width = `${(n / maximo) * 100}%`;
-      return h('div', { className: 'barra' }, h('span', {}, NOMBRES[i]), h('div', {}, barra), h('b', {}, String(n)));
-    }))] };
+      barra.style.height = `${(n / maximo) * 90}px`;
+      return h('div', { ariaLabel: `${NOMBRES[i]}: ${n}` }, h('b', {}, String(n)), barra, h('span', {}, NOMBRES[i].slice(0, 3)));
+    }))];
+  return { titulo: 'Historial', subtitulo: formato(`${mes}-01`, { month: 'long', year: 'numeric' }), contenido: [
+    h('div', { className: 'segmentos' }, pestana('calendario', '📅 Calendario'), pestana('resumen', '📊 Resumen')),
+    h('div', { className: 'mes' }, boton('‹', () => mover(-1), { ariaLabel: 'Mes anterior' }),
+      h('b', {}, formato(`${mes}-01`, { month: 'long', year: 'numeric' })),
+      boton('›', () => mover(1), { ariaLabel: 'Mes siguiente', disabled: mes >= hoy.slice(0, 7) })),
+    ...(vista === 'resumen' ? resumen : [
+      h('div', { className: 'tarjeta' }, calendario,
+        h('p', { className: 'leyenda' }, 'Alquileres: ', ...[['1', '1–2'], ['2', '3–5'], ['3', '6 o más']].map(([n, t]) => h('span', { className: `nivel-${n}` }, t)))),
+      detalle.length ? h('div', { className: 'tarjeta detalle' }, detalle) : h('p', {}, 'Toca un día para ver sus alquileres.')])] };
 }
