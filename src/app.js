@@ -8,7 +8,9 @@ import { inicio } from './pantallas/inicio.js';
 import { nuevo } from './pantallas/nuevo.js';
 import { panel, cobro, editar } from './pantallas/panel.js';
 
-const PANTALLAS = { inicio, nuevo, panel, cobro, editar, dia, oracion, clientes, cliente, ajustes, historial };
+import { copia } from './pantallas/copia.js';
+
+const PANTALLAS = { copia, inicio, nuevo, panel, cobro, editar, dia, oracion, clientes, cliente, ajustes, historial };
 const PESTANAS = ['inicio', 'dia', 'historial', 'clientes', 'ajustes'];
 let actual = 'inicio';
 let turno = 0;
@@ -29,7 +31,7 @@ async function navegar(pantalla, params) {
   ultimos = params;
   const atras = {
     panel: ['inicio'], oracion: [params?.volver ?? 'inicio', { fecha: params?.fecha }],
-    nuevo: params?.lavadoraId ? ['panel', params] : ['inicio'], cobro: ['panel', params],
+    nuevo: ['inicio'], copia: ['ajustes'], cobro: ['panel', params],
     editar: params?.alquilerId ? [params.desde ?? 'dia', { fecha: params.fecha }] : ['panel', params], cliente: ['clientes'],
   }[pantalla];
   $('volver').hidden = !atras;

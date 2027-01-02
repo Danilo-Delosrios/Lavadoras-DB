@@ -1,9 +1,9 @@
-import { listar, obtener, guardar, cancelarAlquiler, eliminarAlquiler, modificarAlquiler, detener, cobrar, editarAlquiler } from '../datos/db.js';
+import { listar, obtener, cancelarAlquiler, eliminarAlquiler, modificarAlquiler, detener, cobrar, editarAlquiler } from '../datos/db.js';
 import { estadoLavadora, tiempoCobrable, pausar, reanudar, reiniciar } from '../logica/alquiler.js';
 import { calcularCobro, opcionesRedondeo } from '../logica/cobro.js';
 import { nombreDe, reloj } from '../logica/formato.js';
 import { diaDe } from '../logica/resumen.js';
-import { h, vivo, duracion, dibujo, pesos, TEXTO } from './comun.js';
+import { h, vivo, duracion, dibujo, pesos, TEXTO, direccionDe, punto } from './comun.js';
 
 const fila = (a, b) => h('div', { className: 'fila' }, h('span', {}, a), h('b', {}, b));
 const hora = (ms) => new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit' }).format(ms);
@@ -18,29 +18,18 @@ function confirmacion(pregunta, si, hacer) {
 async function cargar(lavadoraId) {
   const [lavadora, alquileres, clientes, config] = await Promise.all(
     [obtener('lavadoras', lavadoraId), listar('alquileres'), listar('clientes'), obtener('config', 'config')]);
+  const calles = await listar('calles');
   const e = estadoLavadora(lavadora, alquileres, Date.now(), config);
   const cliente = clientes.find((c) => c.id === e.alquiler?.clienteId);
   const cabeza = h('div', { className: 'centro' }, h('span', { className: e.estado.replace(' ', '-') }, dibujo(e.estado, e.progreso)),
     h('b', {}, TEXTO[e.estado]));
-  return { lavadora, clientes, config, cliente, cabeza, ...e };
+  return { lavadora, calles, clientes, config, cliente, cabeza, ...e };
 }
 
 export async function panel(navegar, { lavadoraId }) {
-  const { lavadora, config, cliente, cabeza, estado, ms, alquiler: a } = await cargar(lavadoraId);
+  const { lavadora, calles, config, cliente, cabeza, estado, ms, alquiler: a } = await cargar(lavadoraId);
   const titulo = nombreDe(lavadora);
-  if (!a) {
-    const nombre = h('input', { value: lavadora.nombre ?? '', placeholder: `Lavadora ${lavadora.numero}`, autocomplete: 'off' });
-    const marca = h('input', { value: lavadora.marca ?? '', autocomplete: 'off' });
-    const kilos = h('input', { type: 'number', min: '1', inputMode: 'decimal', value: lavadora.kilos ?? '' });
-    const aviso = h('p', { role: 'status' });
-    return { titulo, subtitulo: 'Libre', contenido: [cabeza,
-      h('label', {}, 'Nombre', nombre), h('label', {}, 'Marca', marca), h('label', {}, 'Kilos', kilos),
-      h('button', { className: 'boton', onclick: async () => {
-        await guardar('lavadoras', { ...lavadora, nombre: nombre.value.trim(), marca: marca.value.trim(), kilos: Number(kilos.value) || null });
-        navegar('panel', { lavadoraId });
-      } }, 'Guardar datos'), aviso,
-      boton('Alquilar', () => navegar('nuevo', { lavadoraId }), 'oscuro')] };
-  }
+  if (!a) return { titulo, subtitulo: 'Libre', contenido: [cabeza, boton('Alquilar', () => navegar('nuevo', { lavadoraId }), 'oscuro')] };
   const ahora = () => tiempoCobrable(a, Date.now(), config);
   const cortesia = () => {
     if (a.fin || a.pausas.length) return '';
@@ -57,7 +46,7 @@ export async function panel(navegar, { lavadoraId }) {
   });
   const cobrarAhora = async () => { await detener(a.id, Date.now()); navegar('cobro', { lavadoraId }); };
   return { titulo, subtitulo: cliente?.nombre ?? '', contenido: [cabeza,
-    fila('Dirección', cliente?.direccion ?? ''), fila('Celular', cliente?.celular ?? ''), fila('Inicio', hora(a.inicio)),
+    fila('Dirección', h('span', {}, punto(cliente, calles), direccionDe(cliente, calles))), fila('Celular', cliente?.celular ?? ''), fila('Inicio', hora(a.inicio)),
     h('div', { className: 'centro' }, vivo('span', { className: 'total' }, () => reloj(ahora())), vivo('span', {}, cortesia)),
     h('div', { className: 'fila' }, h('span', {}, 'Valor'), vivo('b', {}, () => pesos(calcularCobro(ahora(), config)))),
     estado === 'en uso' && boton('❚❚ Pausar', () => cambiar(pausar)),
@@ -125,15 +114,16 @@ export async function cobro(navegar, { lavadoraId }) {
 const aCampo = (ms) => (ms ? new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
 
 export async function editar(navegar, { lavadoraId, alquilerId, desde: origen = 'dia', fecha }) {
-  const clientes = await listar('clientes');
+  const [todos, alquileres] = await Promise.all([listar('clientes'), listar('alquileres')]);
   const a = alquilerId ? await obtener('alquileres', alquilerId) : (await cargar(lavadoraId)).alquiler;
   if (!a) return panel(navegar, { lavadoraId });
+  const clientes = todos.filter((c) => a.cobradoEn || c.id === a.clienteId || !alquileres.some((x) => !x.cobradoEn && x.clienteId === c.id));
   const volver = () => (alquilerId ? navegar(origen, { fecha: fecha ?? diaDe(a.cobradoEn) }) : navegar('panel', { lavadoraId }));
   const borrar = confirmacion('¿Eliminar este cobro? Se resta de los totales y no se puede deshacer.', 'Sí, eliminar', async () => {
     await eliminarAlquiler(a.id);
     volver();
   });
-  const cliente = h('select', {}, clientes.map((c) => h('option', { value: c.id }, `${c.nombre} · ${c.celular}`)));
+  const cliente = h('select', {}, clientes.map((c) => h('option', { value: c.id }, [c.nombre, c.celular].filter(Boolean).join(' · '))));
   cliente.value = a.clienteId;
   const inicio = h('input', { type: 'datetime-local', value: aCampo(a.inicio) });
   const fin = h('input', { type: 'datetime-local', value: aCampo(a.fin) });

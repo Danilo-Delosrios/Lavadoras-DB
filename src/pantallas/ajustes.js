@@ -79,5 +79,6 @@ export async function ajustes(navegar) {
     seccion('Lavadoras', tarjetas, agregar),
     seccion('Cobro', valorEl, minimoEl, cortesiaEl, boton('Guardar cobro', cobro, 'oscuro')),
     seccion('Horario', h('label', { className: 'interruptor' }, 'Alquilar solo en el horario', limite), horas.flatMap((x) => x.els), boton('Guardar horario', horario, 'oscuro')),
+    boton('Ver una copia (no cambia tus datos)', () => navegar('copia')),
     seccion('Restaurar copia', archivo, confirmar)] };
 }

@@ -5,7 +5,7 @@ import { tiempoCobrable } from '../logica/alquiler.js';
 import { reloj, nombreDe } from '../logica/formato.js';
 import { crearPDF } from '../logica/pdf.js';
 import { guardarArchivo } from './archivo.js';
-import { h, pesos } from './comun.js';
+import { h, pesos, punto, textoOracion } from './comun.js';
 
 const formato = (fecha, opciones) => new Intl.DateTimeFormat('es-CO', opciones).format(new Date(`${fecha}T12:00`));
 const fechaLarga = (fecha) => formato(fecha, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -16,6 +16,7 @@ const NOMBRES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'
 export async function historial(navegar, { fecha, mes = fecha?.slice(0, 7) ?? mesDe(Date.now()), vista = 'calendario' } = {}) {
   const [alquileres, clientes, lavadoras, config, oraciones] = await Promise.all([listar('alquileres'), listar('clientes'),
     listar('lavadoras'), obtener('config', 'config'), listar('oraciones')]);
+  const calles = await listar('calles');
   const hoy = diaDe(Date.now());
   const elegida = fecha ?? (hoy.startsWith(mes) ? hoy : null);
   const m = resumenMes(alquileres, mes);
@@ -45,12 +46,12 @@ export async function historial(navegar, { fecha, mes = fecha?.slice(0, 7) ?? me
         '', `Alquileres: ${r.servicios.length}`, `Efectivo: ${pesos(r.efectivo)}`, `Transferencia: ${pesos(r.transferencia)}`, `TOTAL: ${pesos(r.total)}`];
       aviso.textContent = await guardarArchivo(`alquileres-${elegida}.pdf`, crearPDF(lineas), 'application/pdf');
     };
-    const oracion = oraciones.find((o) => o.fecha === elegida)?.texto;
+    const oracion = textoOracion(oraciones.find((o) => o.fecha === elegida));
     detalle.push(h('h2', {}, formato(elegida, { weekday: 'long', day: 'numeric', month: 'long' })),
       fila('Total', pesos(r.total)),
       h('div', { className: 'lista' }, r.servicios.map((a) => h('button', { className: 'opcion',
         onclick: () => navegar('editar', { alquilerId: a.id, desde: 'historial', fecha: elegida }) },
-        h('b', {}, `${quien(a)} · ${pesos(a.valor)}`), h('span', {}, `${cual(a)} · ${cuanto(a)} · ${a.formaPago}`)))),
+        h('b', {}, punto(clientes.find((c) => c.id === a.clienteId), calles), `${quien(a)} · ${pesos(a.valor)}`), h('span', {}, `${cual(a)} · ${cuanto(a)} · ${a.formaPago}`)))),
       r.servicios.length ? boton('⬇ Resumen en PDF', pdf) : h('p', {}, 'No hubo alquileres cobrados este día.'),
       aviso,
       oracion ? h('p', { className: 'texto oracion pergamino' }, oracion) : null,

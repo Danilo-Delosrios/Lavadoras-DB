@@ -126,3 +126,7 @@ main > * { flex-shrink: 0; }
 .columnas { display: grid; grid-template-columns: repeat(7, 1fr); align-items: end; gap: 6px; padding: 12px 8px; background: #fff; border: 1px solid var(--agua); border-radius: 18px; text-align: center; font-size: 12px; }
 .columnas div { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; }
 .columnas i { display: block; min-height: 3px; border-radius: 6px 6px 0 0; background: var(--azul); }
+.punto { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border: 1.5px solid var(--oscuro); border-radius: 50%; }
+.opcion:disabled { opacity: .45; }
+.rejilla .cliente { min-width: 0; overflow-wrap: anywhere; }
+input[type=color] { padding: 4px; height: 50px; }

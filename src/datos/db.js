@@ -6,22 +6,23 @@ const CONFIG = {
   horarioSemana: { desde: '07:00', hasta: '15:00' },
   horarioFinde: { desde: '07:00', hasta: '12:30' },
 };
-const TABLAS = { clientes: 'id', lavadoras: 'id', alquileres: 'id', oraciones: 'fecha', config: 'id' };
+const TABLAS = { clientes: 'id', lavadoras: 'id', alquileres: 'id', oraciones: 'fecha', config: 'id', calles: 'id' };
 
 let db = null;
 
 export function abrirDB(nombre = 'lavadoras-db') {
   return new Promise((ok, error) => {
-    const r = indexedDB.open(nombre, 1);
-    r.onupgradeneeded = () => {
-      for (const [tabla, keyPath] of Object.entries(TABLAS)) r.result.createObjectStore(tabla, { keyPath });
+    const r = indexedDB.open(nombre, 2);
+    r.onupgradeneeded = (ev) => {
+      for (const [tabla, keyPath] of Object.entries(TABLAS)) if (!r.result.objectStoreNames.contains(tabla)) r.result.createObjectStore(tabla, { keyPath });
+      if (ev.oldVersion) return;
       const t = r.transaction;
       t.objectStore('config').add(CONFIG);
       for (let numero = 1; numero <= 4; numero++) {
         t.objectStore('lavadoras').add({ id: `lav-${numero}`, numero, marca: '', kilos: null, activa: true });
       }
     };
-    r.onsuccess = () => { db = r.result; ok(db); };
+    r.onsuccess = () => { db = r.result; db.onversionchange = () => db.close(); ok(db); };
     r.onerror = () => error(r.error);
   });
 }
@@ -70,6 +71,10 @@ export function iniciarAlquiler({ clienteId, lavadoraId, inicio }) {
       t.objectStore('alquileres').getAll().onsuccess = (ev) => {
         if (ev.target.result.some((a) => a.lavadoraId === lavadoraId && !a.cobradoEn)) {
           motivo = new Error('La lavadora está ocupada');
+          return;
+        }
+        if (ev.target.result.some((a) => a.clienteId === clienteId && !a.cobradoEn)) {
+          motivo = new Error('Ese cliente ya tiene una lavadora');
           return;
         }
         t.objectStore('alquileres').add(nuevo);
